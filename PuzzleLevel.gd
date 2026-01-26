@@ -62,7 +62,7 @@ func setup_puzzle():
 		var screen_size = get_viewport_rect().size
 		piece.global_position = Vector2(
 			randf_range(50, screen_size.x - 150),
-			randf_range(screen_size.y * 0.6, screen_size.y - 100)
+			randf_range(screen_size.y * 0.8, screen_size.y - 100)
 		)
 		
 		piece.drag_ended.connect(_on_piece_dropped.bind(piece))
