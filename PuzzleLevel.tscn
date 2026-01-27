@@ -1,8 +1,24 @@
-[gd_scene load_steps=3 format=3 uid="uid://df6u8v8y8x8q"]
+[gd_scene load_steps=8 format=3 uid="uid://df6u8v8y8x8q"]
 
-[ext_resource type="Script" path="res://PuzzleLevel.gd" id="1_puzzle"]
+[ext_resource type="Shader" uid="uid://denlbr8mk80k6" path="res://PaperShader.gdshader" id="1_paper"]
+[ext_resource type="Script" uid="uid://b6n1qgfnhalpv" path="res://PuzzleLevel.gd" id="1_puzzle"]
 [ext_resource type="PackedScene" uid="uid://be5v6p8q7r2w1" path="res://ChatUI.tscn" id="2_chat"]
-[ext_resource type="FontFile" path="res://IndieFlower-Regular.ttf" id="3_font"]
+[ext_resource type="FontFile" uid="uid://daobucmxmuxpl" path="res://IndieFlower-Regular.ttf" id="3_font"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_paper"]
+shader = ExtResource("1_paper")
+shader_parameter/base_color = Color(0.96, 0.94, 0.92, 1)
+shader_parameter/grain_amount = 0.04
+shader_parameter/variation_amount = 0.02
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_back"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_back_hover"]
+bg_color = Color(0, 0, 0, 0.05)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
 
 [node name="PuzzleLevel" type="Control"]
 layout_mode = 3
@@ -14,13 +30,13 @@ grow_vertical = 2
 script = ExtResource("1_puzzle")
 
 [node name="Background" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_paper")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.96, 0.94, 0.92, 1)
 
 [node name="ChatUI" parent="." instance=ExtResource("2_chat")]
 layout_mode = 1
@@ -32,7 +48,6 @@ offset_left = -250.0
 offset_top = 50.0
 offset_right = 250.0
 offset_bottom = 700.0
-grow_horizontal = 2
 grow_vertical = 1
 
 [node name="SlotsContainer" type="HBoxContainer" parent="."]
@@ -78,3 +93,19 @@ theme_override_fonts/font = ExtResource("3_font")
 theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="BackButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 100.0
+offset_bottom = 60.0
+theme_override_colors/font_color = Color(0.2, 0.2, 0.2, 1)
+theme_override_colors/font_hover_color = Color(0, 0, 0, 1)
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("StyleBoxEmpty_back")
+theme_override_styles/hover = SubResource("StyleBoxFlat_back_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_back_hover")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_back")
+text = "< Back"

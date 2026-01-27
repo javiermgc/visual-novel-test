@@ -18,8 +18,9 @@ shadow_size = 4
 shadow_offset = Vector2(0, 2)
 
 [node name="WordPiece" type="MarginContainer"]
-offset_right = 40.0
-offset_bottom = 40.0
+offset_right = 100.0
+offset_bottom = 50.0
+pivot_offset = Vector2(50, 25)
 theme_override_constants/margin_left = 15
 theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 15

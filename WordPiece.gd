@@ -1,6 +1,7 @@
 extends MarginContainer
 
 signal drag_started
+signal dragging(position)
 signal drag_ended(position)
 
 var is_dragging = false
@@ -37,14 +38,17 @@ func start_dragging():
 	drag_offset = get_global_mouse_position() - global_position
 	z_index = 10 # Bring to front
 	set_process(true)
+	scale = Vector2(1.1, 1.1)
 	drag_started.emit()
 
 func stop_dragging():
 	is_dragging = false
 	z_index = 0
 	set_process(false)
+	scale = Vector2(1.0, 1.0)
 	drag_ended.emit(global_position + size / 2.0)
 
 func _process(_delta):
 	if is_dragging:
 		global_position = get_global_mouse_position() - drag_offset
+		dragging.emit(global_position + size / 2.0)

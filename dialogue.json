@@ -1,0 +1,22 @@
+[
+  {
+	"type": "received",
+	"text": "Hey, are you there?"
+  },
+  {
+	"type": "puzzle",
+	"text": "I wish you were here"
+  },
+  {
+	"type": "received",
+	"text": "I miss you too."
+  },
+  {
+	"type": "puzzle",
+	"text": "When can we meet?"
+  },
+  {
+	"type": "received",
+	"text": "Soon! ❤️"
+  },
+]
