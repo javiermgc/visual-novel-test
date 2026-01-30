@@ -6,6 +6,7 @@ const STEP_BUTTONS_SHEET = preload("res://step button spritesheet.png")
 const WRITING_SPRITE = preload("res://lea writting spritesheet.png")
 const COLS = 4
 const ROWS = 3
+const FONT = preload("res://IndieFlower-Regular.ttf")
 
 @onready var sprite_container = $SpriteContainer
 @onready var white_overlay = $WhiteOverlay
@@ -17,11 +18,9 @@ var next_vignette_border: Panel = null
 var next_sprite_container: Control = null
 var next_buttons_container: Control = null
 
-# Walking Logic Variables
-var walking_active = false
-var current_walking_sprite: Sprite2D = null
-var last_pressed_button = -1 # -1: None, 0: Left, 1: Right
-var step_distance = 50.0
+# Controllers
+var walking_controller: Node
+var sums_controller: Node
 
 func _ready():
 	$BackButton.pressed.connect(_on_back_pressed)
@@ -66,7 +65,7 @@ func _advance_slide():
 	# Make it wider
 	next_vignette_border.size.x *= 2.0
 	
-	# Position off-screen right, higher up (shifted by 100px)
+	# Position off-screen right, higher up
 	var target_y = (screen_size.y - next_vignette_border.size.y) / 2.0 - 100
 	next_vignette_border.position = Vector2(screen_size.x + 50, target_y)
 	
@@ -81,7 +80,6 @@ func _advance_slide():
 	var walking_sprite = Sprite2D.new()
 	walking_sprite.texture = WALKING_SPRITE
 	next_sprite_container.add_child(walking_sprite)
-	current_walking_sprite = walking_sprite # Store reference
 	
 	# Apply boiling line shader
 	var shader = load("res://BoilingLine.gdshader")
@@ -114,7 +112,7 @@ func _advance_slide():
 		atlas.region = Rect2(col * 1080, row * 1080, 1080, 1080)
 		return atlas
 	
-	# Left Button (Row 1)
+	# Left Button
 	var left_btn = TextureButton.new()
 	left_btn.texture_normal = create_btn_tex.call(1, 0)
 	left_btn.texture_pressed = create_btn_tex.call(1, 1)
@@ -123,7 +121,7 @@ func _advance_slide():
 	left_btn.custom_minimum_size = Vector2(btn_size, btn_size)
 	next_buttons_container.add_child(left_btn)
 	
-	# Right Button (Row 0)
+	# Right Button
 	var right_btn = TextureButton.new()
 	right_btn.texture_normal = create_btn_tex.call(0, 0)
 	right_btn.texture_pressed = create_btn_tex.call(0, 1)
@@ -131,10 +129,6 @@ func _advance_slide():
 	right_btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	right_btn.custom_minimum_size = Vector2(btn_size, btn_size)
 	next_buttons_container.add_child(right_btn)
-	
-	# Connect buttons
-	left_btn.pressed.connect(func(): _on_step_button_pressed(0))
-	right_btn.pressed.connect(func(): _on_step_button_pressed(1))
 	
 	# Set start position of buttons
 	var buttons_width = 350
@@ -184,29 +178,17 @@ func _advance_slide():
 	
 	_update_shader_rects()
 	
-	# Enable walking
-	walking_active = true
-
-func _on_step_button_pressed(btn_index):
-	if not walking_active or current_walking_sprite == null:
-		return
-
-	# First step or alternating step
-	if last_pressed_button == -1 or btn_index != last_pressed_button:
-		last_pressed_button = btn_index
-		_move_sprite_forward()
-
-func _move_sprite_forward():
-	if current_walking_sprite:
-		var tween = create_tween()
-		tween.tween_property(current_walking_sprite, "position:x", current_walking_sprite.position.x + step_distance, 0.2)
-		
-		# Check if reached end
-		if current_walking_sprite.position.x > vignette_border.size.x - 50:
-			walking_active = false
-			_end_slide()
+	# Initialize Walking Controller
+	walking_controller = load("res://WalkingController.gd").new()
+	add_child(walking_controller)
+	walking_controller.walk_finished.connect(_end_slide)
+	
+	# Calculate limit: vignette width - 50
+	var limit = vignette_border.size.x - 50
+	walking_controller.start(walking_sprite, next_buttons_container, limit)
 
 func _end_slide():
+	# Wait a bit then slide everything left
 	await get_tree().create_timer(0.5).timeout
 	
 	var tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_IN_OUT)
@@ -229,11 +211,56 @@ func _end_slide():
 	sprite_container.queue_free()
 	if is_instance_valid(next_buttons_container):
 		next_buttons_container.queue_free()
+	if is_instance_valid(walking_controller):
+		walking_controller.queue_free()
 	
 	_update_shader_rects()
 	
-	# Show writing sprite on the empty screen
+	# Setup Writing Sprite
 	_setup_writing_sprite()
+	
+	# Slight delay before sums appear
+	await get_tree().create_timer(0.5).timeout
+	
+	# Initialize Sums Controller
+	sums_controller = load("res://SumsController.gd").new()
+	add_child(sums_controller)
+	sums_controller.setup(self, get_viewport_rect().size)
+	sums_controller.sums_finished.connect(_on_sums_finished)
+
+func _on_sums_finished():
+	var tween = create_tween().set_parallel(true)
+	
+	# Fade out Writing Container
+	var writing = get_node_or_null("WritingContainer")
+	if writing:
+		tween.tween_property(writing, "modulate:a", 0.0, 1.0)
+	
+	# Fade out Sums
+	if is_instance_valid(sums_controller):
+		var sums_root = sums_controller.get("sums_root")
+		if sums_root:
+			tween.tween_property(sums_root, "modulate:a", 0.0, 1.0)
+	
+	await tween.finished
+	
+	if writing: writing.queue_free()
+	if is_instance_valid(sums_controller): sums_controller.queue_free()
+	
+	# Show "Gracias por jugar la demo"
+	var label = Label.new()
+	label.text = "Gracias por jugar la demo"
+	label.add_theme_font_override("font", FONT)
+	label.add_theme_font_size_override("font_size", 48)
+	label.add_theme_color_override("font_color", Color(0.2, 0.2, 0.2))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.modulate.a = 0.0
+	add_child(label)
+	
+	var t2 = create_tween()
+	t2.tween_property(label, "modulate:a", 1.0, 1.0)
 
 func _setup_writing_sprite():
 	var screen_size = get_viewport_rect().size
@@ -241,7 +268,7 @@ func _setup_writing_sprite():
 	var writing_container = Control.new()
 	writing_container.name = "WritingContainer"
 	add_child(writing_container)
-	# Place on top of everything (including WhiteOverlay)
+	# Place on top of everything
 	move_child(writing_container, get_child_count() - 1) 
 	writing_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	writing_container.modulate.a = 0.0 # Start invisible
@@ -256,7 +283,6 @@ func _setup_writing_sprite():
 	frames.set_animation_speed("default", 8.0)
 	
 	var texture = WRITING_SPRITE
-	# 4 cols, 3 rows as requested
 	var frame_width = texture.get_width() / 4
 	var frame_height = texture.get_height() / 3
 	
@@ -270,7 +296,6 @@ func _setup_writing_sprite():
 	anim_sprite.sprite_frames = frames
 	anim_sprite.play("default")
 	
-	# Apply boiling line shader
 	var shader = load("res://BoilingLine.gdshader")
 	var shader_material = ShaderMaterial.new()
 	shader_material.shader = shader
@@ -278,14 +303,10 @@ func _setup_writing_sprite():
 	shader_material.set_shader_parameter("speed", 15.0)
 	anim_sprite.material = shader_material
 
-	# Scale and Position slightly above center
-	# Sheet is large (6144x3072). Each frame is 1536x1024.
-	# Scale to a reasonable size (e.g., 400px high)
 	var scale_factor = 400.0 / frame_height
 	anim_sprite.scale = Vector2(scale_factor, scale_factor)
 	anim_sprite.position = Vector2(screen_size.x / 2.0, screen_size.y / 2.0 - 100)
 	
-	# Fade in
 	var tween = create_tween()
 	tween.tween_property(writing_container, "modulate:a", 1.0, 1.0)
 
