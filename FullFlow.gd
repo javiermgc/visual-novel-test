@@ -3,6 +3,7 @@ extends Control
 const SPRITE_SHEET = preload("res://lea portrait spritesheet.png")
 const WALKING_SPRITE = preload("res://lea walking.png")
 const STEP_BUTTONS_SHEET = preload("res://step button spritesheet.png")
+const WRITING_SPRITE = preload("res://lea writting spritesheet.png")
 const COLS = 4
 const ROWS = 3
 
@@ -194,23 +195,99 @@ func _on_step_button_pressed(btn_index):
 	if last_pressed_button == -1 or btn_index != last_pressed_button:
 		last_pressed_button = btn_index
 		_move_sprite_forward()
-	else:
-		# Same button pressed twice - no movement (optional: visual feedback)
-		pass
 
 func _move_sprite_forward():
 	if current_walking_sprite:
-		# Tween the movement for smoothness
 		var tween = create_tween()
 		tween.tween_property(current_walking_sprite, "position:x", current_walking_sprite.position.x + step_distance, 0.2)
 		
-		# Check if reached end (e.g., right edge of vignette)
-		# Vignette width is vignette_border.size.x
-		# Sprite position is relative to NextSpriteContainer (which is at vignette position)
+		# Check if reached end
 		if current_walking_sprite.position.x > vignette_border.size.x - 50:
-			print("Reached the end!")
 			walking_active = false
-			# Trigger next event if needed
+			_end_slide()
+
+func _end_slide():
+	await get_tree().create_timer(0.5).timeout
+	
+	var tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_IN_OUT)
+	
+	var end_x = -vignette_border.size.x - 50
+	var sprite_dist = end_x - vignette_border.position.x
+	
+	tween.tween_property(vignette_border, "position:x", end_x, 1.5)
+	tween.tween_property(sprite_container, "position:x", sprite_container.position.x + sprite_dist, 1.5)
+	
+	if is_instance_valid(next_buttons_container):
+		var buttons_end_x = end_x + (vignette_border.size.x - next_buttons_container.size.x) / 2.0
+		tween.tween_property(next_buttons_container, "position:x", buttons_end_x, 1.5)
+	
+	tween.tween_method(_update_shader_rects_during_tween, 0.0, 1.0, 1.5)
+	
+	await tween.finished
+	
+	vignette_border.queue_free()
+	sprite_container.queue_free()
+	if is_instance_valid(next_buttons_container):
+		next_buttons_container.queue_free()
+	
+	_update_shader_rects()
+	
+	# Show writing sprite on the empty screen
+	_setup_writing_sprite()
+
+func _setup_writing_sprite():
+	var screen_size = get_viewport_rect().size
+	
+	var writing_container = Control.new()
+	writing_container.name = "WritingContainer"
+	add_child(writing_container)
+	# Place on top of everything (including WhiteOverlay)
+	move_child(writing_container, get_child_count() - 1) 
+	writing_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	writing_container.modulate.a = 0.0 # Start invisible
+	
+	var anim_sprite = AnimatedSprite2D.new()
+	writing_container.add_child(anim_sprite)
+	
+	var frames = SpriteFrames.new()
+	frames.remove_animation("default")
+	frames.add_animation("default")
+	frames.set_animation_loop("default", true)
+	frames.set_animation_speed("default", 8.0)
+	
+	var texture = WRITING_SPRITE
+	# 4 cols, 3 rows as requested
+	var frame_width = texture.get_width() / 4
+	var frame_height = texture.get_height() / 3
+	
+	for y in range(3):
+		for x in range(4):
+			var atlas_tex = AtlasTexture.new()
+			atlas_tex.atlas = texture
+			atlas_tex.region = Rect2(x * frame_width, y * frame_height, frame_width, frame_height)
+			frames.add_frame("default", atlas_tex)
+			
+	anim_sprite.sprite_frames = frames
+	anim_sprite.play("default")
+	
+	# Apply boiling line shader
+	var shader = load("res://BoilingLine.gdshader")
+	var shader_material = ShaderMaterial.new()
+	shader_material.shader = shader
+	shader_material.set_shader_parameter("amount", 2.0)
+	shader_material.set_shader_parameter("speed", 15.0)
+	anim_sprite.material = shader_material
+
+	# Scale and Position slightly above center
+	# Sheet is large (6144x3072). Each frame is 1536x1024.
+	# Scale to a reasonable size (e.g., 400px high)
+	var scale_factor = 400.0 / frame_height
+	anim_sprite.scale = Vector2(scale_factor, scale_factor)
+	anim_sprite.position = Vector2(screen_size.x / 2.0, screen_size.y / 2.0 - 100)
+	
+	# Fade in
+	var tween = create_tween()
+	tween.tween_property(writing_container, "modulate:a", 1.0, 1.0)
 
 func _setup_sprite():
 	var anim_sprite = AnimatedSprite2D.new()
@@ -248,7 +325,6 @@ func _setup_sprite():
 	anim_sprite.scale = Vector2(scale_factor, scale_factor)
 	
 	anim_sprite.position = vignette_size / 2.0
-	# Adjust sprite_container to match vignette_border
 	sprite_container.position = vignette_border.position
 	sprite_container.size = vignette_border.size
 
