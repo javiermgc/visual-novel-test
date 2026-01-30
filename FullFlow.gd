@@ -17,6 +17,7 @@ func _ready():
 func _setup_scene():
 	_setup_sprite()
 	_update_hole_rect()
+	$DialogueText.start_typing("Mi nombre es Lea, tengo 12 años y vivo en Ucrania.")
 
 func _on_resize():
 	_update_hole_rect()
