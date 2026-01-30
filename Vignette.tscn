@@ -1,7 +1,27 @@
-[gd_scene load_steps=3 format=3 uid="uid://vignette123"]
+[gd_scene load_steps=4 format=3 uid="uid://vignette123"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vignette"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
 bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="GDScript" id="GDScript_vignette"]
+script/source = "extends PanelContainer
+
+@onready var texture_rect = $MaskPanel/TextureRect
+@onready var mask_panel = $MaskPanel
+
+func set_texture(texture: Texture2D):
+	texture_rect.texture = texture
+
+func add_content(node: Node):
+	mask_panel.add_child(node)
+"
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_border"]
+bg_color = Color(0.6, 0.6, 0.6, 0)
 border_width_left = 4
 border_width_top = 4
 border_width_right = 4
@@ -11,15 +31,6 @@ corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
-
-[sub_resource type="GDScript" id="GDScript_vignette"]
-script/source = "extends PanelContainer
-
-@onready var texture_rect = $TextureRect
-
-func set_texture(texture: Texture2D):
-	texture_rect.texture = texture
-"
 
 [node name="Vignette" type="PanelContainer"]
 custom_minimum_size = Vector2(400, 400)
@@ -35,11 +46,27 @@ offset_bottom = 200.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_vignette")
+theme_override_styles/panel = SubResource("StyleBoxFlat_bg")
 script = SubResource("GDScript_vignette")
 
-[node name="TextureRect" type="TextureRect" parent="."]
+[node name="MaskPanel" type="Panel" parent="."]
+clip_children = 1
 layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_bg")
+
+[node name="BorderOverlay" type="Panel" parent="."]
+clip_children = 2
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_border")
+
+[node name="TextureRect" type="TextureRect" parent="BorderOverlay"]
+layout_mode = 0
+offset_right = 400.0
+offset_bottom = 400.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 expand_mode = 2
 stretch_mode = 5

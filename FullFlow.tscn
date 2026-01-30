@@ -1,8 +1,25 @@
-[gd_scene load_steps=6 format=3 uid="uid://fullflow123"]
+[gd_scene load_steps=7 format=3 uid="uid://fullflow123"]
 
 [ext_resource type="FontFile" uid="uid://daobucmxmuxpl" path="res://IndieFlower-Regular.ttf" id="2_font"]
 [ext_resource type="Script" path="res://FullFlow.gd" id="3_script"]
-[ext_resource type="PackedScene" uid="uid://vignette123" path="res://Vignette.tscn" id="4_vignette"]
+[ext_resource type="Shader" path="res://Hole.gdshader" id="4_hole"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hole"]
+shader = ExtResource("4_hole")
+shader_parameter/hole_rect = Vector4(0.35, 0.35, 0.3, 0.3)
+shader_parameter/color = Color(1, 1, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_border"]
+bg_color = Color(0.6, 0.6, 0.6, 0)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.2, 0.2, 0.2, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_flat"]
 
@@ -22,13 +39,45 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("3_script")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="GlobalBackground" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="SpriteContainer" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="WhiteOverlay" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_hole")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VignetteBorder" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -200.0
+offset_right = 200.0
+offset_bottom = 200.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_border")
 
 [node name="BackButton" type="Button" parent="."]
 custom_minimum_size = Vector2(100, 40)
@@ -46,6 +95,3 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_hover")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_flat")
 text = "< Back"
-
-[node name="CenterVignette" parent="." instance=ExtResource("4_vignette")]
-layout_mode = 1
